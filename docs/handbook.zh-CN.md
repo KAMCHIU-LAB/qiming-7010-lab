@@ -31,7 +31,7 @@ open examples/index.html
 python3 tools/verify_examples.py
 ```
 
-点播放可听两种音色，点球场可看一局回放。终端应显示 `PASS 23 scenarios, 440 archived checkpoints, RAM SHA-256 matches`。它用本机参考模型复算随附记录并重建板端 RAM 的摘要。拔掉 USB 也能做这一步。
+点播放可听两种音色，点球场可看一局回放。终端应显示 `PASS 23 scenarios, 440 archived checkpoints, RAM SHA-256 matches`。第二行确认所有展品通过文件长度和 SHA-256 校验。打开 `examples/evidence.json`，可查采集时的 Git 提交、工作区状态，以及 Python、Clang、OpenOCD 和相应实验使用的 Icarus 版本。拔掉 USB 也能复算这些记录。
 
 要确认**此刻连接的芯片**，只接一台待测调试器，运行下面的扫描。多台同型号适配器同时连接时，用环境变量 `QIMING_JTAG_SERIAL` 选定目标。预期看到 PL TAP 的 `0x13722093` 和 ARM 调试 TAP 的 `0x4ba00477`。两个值反映 JTAG 链上识别到的设备，底板 V1/V2 还要看实物丝印与该版原理图。
 
@@ -43,6 +43,12 @@ python3 tools/verify_examples.py
 
 ## 第 2 课　亲手玩一局，追踪一个输入
 
+先找到丝印 **PS_LED0** 和一个 **PS 用户键**。猜一猜：游戏灯什么时候亮？按住这个键时，MIO11、MIO12 中的哪一列会变，按住是 0 还是 1？先写下答案，再做下面三步。
+
+1. 运行 `python3 lab.py keys`，输入你猜的引脚号和电平。依次松开、按住、再松开，每个动作后按电脑回车，保持姿态直到终端读出该行。请用同一颗用户键。
+2. 对照三行真值，找出回到初始值的那一列。若两列始终相同，程序记为“未见变化”，保留实读值。每次练习结束会打印本轮 JSON 的位置。等待手动操作时输入 q 或停留 90 秒会结束并复原。
+3. 再跑下面的真人游戏，观察哪颗灯提示出手。按键电平由程序读回，LED 的亮灭由你目视确认。复位键 PS_RST 会重启 PS。
+
 ```sh
 ./labs/reaction/play.command --self-test
 ./labs/reaction/play.command
@@ -53,7 +59,6 @@ python3 tools/verify_examples.py
 1. 等终端提示后按住 PS 用户键再松开，板端确认起始动作。盯着随后连闪三下的灯。
 2. 等每轮正式提示灯亮再按键、松开。抢按和超时都有各自判定。按 PS_RST 会重启 PS，让本局失去运行状态。
 3. 读终端给出的有效轮数、最快成绩和中位数。本机本局数据追加到 `labs/reaction/真人成绩.txt`。
-4. 在观察器的 `gpio` 实验中，先采一个松开样本，再按住该键采一个样本。寻找由 1 变 0 的那一列。已有实物按键动作曾在 MIO11 观察到，另一路 MIO12 同时显示。
 
 **从手到成绩的路径。** 手指按键改变引脚电平 → PS GPIO 输入寄存器改变 → ARM 程序读入并消抖 → TTC 提供刻度差 → JTAG 把轮次结果带回终端。灯提供“从这一刻算起”的提示，所以只盯着灯看，会错过游戏的大部分结果。主机打印的提示有传输延迟，以板灯作为反应起点。
 
@@ -116,7 +121,7 @@ python3 labs/rtl/sim.py
 gtkwave build/reaction.vcd
 ```
 
-此次换成一段可综合的 SystemVerilog。文件 `labs/rtl/reaction_timer.sv` 定义裁判电路，`tb.sv` 扮演时钟和玩家。testbench 把等待时间压缩到 12 拍，让你几秒内看完一局。终端应出现 `HIT result_cycles=7`、`EARLY confirmed`、`TIMEOUT confirmed` 和 `PASS`。
+此次换成一段可综合的 SystemVerilog。文件 `labs/rtl/reaction_timer.sv` 定义裁判电路，`tb.sv` 扮演时钟和玩家。testbench 把等待时间压缩到 12 拍，让你几秒内看完一局。终端应出现 `HIT result_cycles=7`、`EARLY confirmed`、`TIMEOUT confirmed` 和 `PASS`。第二组板级测试用高、低两种有效极性重复驱动复位键、游戏键和 LED。在 `build/reaction_board.vcd` 对照原始引脚与内部状态。
 
 | 波形中加入的信号 | 观察方法 |
 | --- | --- |
@@ -145,12 +150,13 @@ gtkwave build/reaction.vcd
 
 1. 在 XDC 为每个端口写经核实的 `PACKAGE_PIN` 和 `IOSTANDARD`，为 clk 写 `create_clock`。PS_LED0 的 MIO7 属于 PS 专用引脚，不能作为这个 PL 顶层端口的引脚号。
 2. 阅读 `labs/rtl/board_top.sv`，核对时钟和三个有效低标志。下列命令在 POSIX shell 中使用，先将六个环境变量赋为本板实值。最后三个取 0 或 1，1 表示低有效。
-3. 核查 `build/vivado/timing.rpt`、`drc.rpt` 和引脚报告。时序和设计规则满足后，用 Hardware Manager 选对器件，经 JTAG 加载 `reaction.bit`。加载会替换当前 PL 配置，先保存已有设计。
-4. 先按下并松开接到 reset_pin 的实验复位，再等灯、按键。想读分数，在综合后用 **Set Up Debug** 接入标记好的 cue、state、result_cycles，用同一时钟采样，重新实现生成配对的 bit 和 ltx。让 ILA 在 cue 上升沿或命中状态触发，保存一次真实抓取。单次捕获深度有限，要跨越人手的毫秒间隔可触发在 HIT，直接读锁存值。[AMD Vivado 调试指南](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging)
+3. 末尾的 `ila` 参数把 cue、state、result_cycles 接入同一 PL 时钟采样的 ILA。核查本次目录中的 `timing.rpt`、`drc.rpt`、`pins.rpt`。在 Hardware Manager 用同一次生成的 `reaction.bit` 和 `reaction.ltx` 加载目标器件，先保存正在使用的 PL 配置。
+4. 按住实验复位，设触发条件 `state == 2`（HIT）并启动采集，松开复位、等灯亮再按用户键。将 state 与 result_cycles 的显示进制设为无符号十进制，导出 CSV。下列第二条命令报告命中行和锁存周期数，除以实际时钟频率即可得到秒数。[Vivado 抓取说明](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging)
 
 ```sh
 vivado -mode batch -source labs/rtl/build.tcl -tclargs \
-  "$PART" "$XDC" "$HZ" "$KEY_LOW" "$RESET_LOW" "$LED_LOW"
+  "$PART" "$XDC" "$HZ" "$KEY_LOW" "$RESET_LOW" "$LED_LOW" ila
+python3 labs/rtl/check_ila.py "$CAPTURE_CSV"
 ```
 
 本版提供顶层 RTL 和构建脚本。出版时没有该底板已确认的 XDC、Vivado 实现报告或实板 ILA 捕获。**这一课的通过标准**是交出引脚对照、时序报告、真实 LED 行为和 ILA 锁存的周期数。

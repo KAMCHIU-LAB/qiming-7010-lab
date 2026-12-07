@@ -1,4 +1,4 @@
-"""Run the reaction timer testbench and keep the waveform under build/."""
+"""Run the timer and board-level testbenches and keep both waveforms under build/."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,8 +14,12 @@ out.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir="/tmp") as work:
     tmp = Path(work)
     compiler, runtime = tools(tmp)
-    subprocess.run([*compiler, "-g2012", "-s", "tb", "-o", "sim",
-                    str(HERE / "reaction_timer.sv"), str(HERE / "tb.sv")], cwd=tmp, check=True)
-    subprocess.run([*runtime, "sim"], cwd=tmp, check=True)
-    shutil.copy2(tmp / "reaction.vcd", out / "reaction.vcd")
-print(out / "reaction.vcd")
+    for top, waveform in (("tb", "reaction.vcd"), ("board_tb", "reaction_board.vcd")):
+        sources = [HERE / "reaction_timer.sv", HERE / f"{top}.sv"]
+        if top == "board_tb":
+            sources.append(HERE / "board_top.sv")
+        subprocess.run([*compiler, "-g2012", "-Wall", "-Wno-timescale", "-s", top,
+                        "-o", top, *map(str, sources)], cwd=tmp, check=True)
+        subprocess.run([*runtime, top], cwd=tmp, check=True)
+        shutil.copy2(tmp / waveform, out / waveform)
+        print(out / waveform, flush=True)

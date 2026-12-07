@@ -3,7 +3,6 @@ import argparse
 import datetime
 import hashlib
 import importlib.util
-import json
 import os
 from contextlib import contextmanager
 from pathlib import Path
@@ -13,16 +12,27 @@ import shutil
 import signal
 import struct
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
+REPO = ROOT.parents[1]
+sys.path.insert(0, str(REPO))
+from tools.evidence import (CHIP_ID, CPU, RAW_FILES, RTL_CASES, capture_tools, check_artifact,
+                            fingerprint, finish_provenance, git_source, json_text, tool_version)
+
 CASES = {"vision":"测试图轮廓", "scope":"按键波形", "audio":"数字合成器", "pong":"乒乓球", "link":"通信校验"}
 JTAG = ROOT / "jtag"
 RESULTS = ROOT / "验收结果"
+GALLERY = "打开实验台.html"
 
-def compile_job(case, tmp, root=ROOT):
+def compile_job(case, tmp, root=ROOT, versions=None):
     obj = tmp / "job.o"
-    subprocess.run([os.environ.get("CLANG", "clang"), "--target=arm-none-eabi", "-mcpu=cortex-a9", "-marm",
+    clang = os.environ.get("CLANG", "clang")
+    command = [shutil.which(clang) or clang]
+    if versions is not None:
+        versions["clang"] = tool_version("clang", command)
+    subprocess.run([*command, "--target=arm-none-eabi", "-mcpu=cortex-a9", "-marm",
                     "-mfloat-abi=soft", "-O2", "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
                     "-fno-vectorize", "-fno-slp-vectorize", "-fno-jump-tables", "-Wall", "-Wextra", "-Werror",
                     "-I", str(root / case), "-c", str(root / "entry.c"), "-o", str(obj)], check=True)
@@ -51,20 +61,42 @@ def finish_board_job():
         for sig,handler in previous.items():
             signal.signal(sig,handler)
 
-def run(case):
-    spec = importlib.util.spec_from_file_location(case, ROOT / case / "host.py")
+def load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+def validate_rtl(case, tmp, input_data, result, versions):
+    # Wrap the resolver on a private module instance so the probes receive the
+    # same executable and backend flags as the actual compiler and simulator.
+    rtl = load_module("capture_rtl_check", ROOT / "rtl_check.py")
+    resolve_tools = rtl.tools
+
+    def recorded_tools(directory):
+        compiler, runtime = resolve_tools(directory)
+        versions["iverilog"] = tool_version("iverilog", compiler)
+        versions["vvp"] = tool_version("vvp", runtime)
+        return compiler, runtime
+
+    rtl.tools = recorded_tools
+    return rtl.validate(case, tmp, input_data, result)
+
+def run(case):
+    source = git_source(REPO)
+    versions = capture_tools()
+    module = load_module(case, ROOT / case / "host.py")
     input_data = module.prepare()
     if not 0 < len(input_data) <= 16384:
         raise ValueError("Input exceeds reserved memory")
     tmp = Path(tempfile.mkdtemp(prefix=f"qiming-{case}-"))
     print(f"开始调试 {CASES[case]}。",flush=True)
     try:
-        compile_job(case, tmp)
+        compile_job(case, tmp, versions=versions)
         (tmp/"input.bin").write_bytes(input_data)
         (tmp/"zeros.bin").write_bytes(bytes(65536))
         nonce = secrets.randbelow(0x3ffffffe)+1
+        versions["openocd"] = tool_version("openocd", [str(JTAG)])
         command = [str(JTAG),
                    "-f", str(ROOT/"board.cfg"), "-c", f"set scope {int(case=='scope')}",
                    "-c", f"set nonce {nonce}", "-f", str(ROOT/"board_job.tcl")]
@@ -84,15 +116,18 @@ def run(case):
         if len(result)!=int(marker[1]):
             raise ValueError("Incomplete output readback")
         report = module.verify(input_data, result, tmp, int(marker[2]))
-        if case in ("pong","link"):
-            from rtl_check import validate
-            report["rtl"] = validate(case,tmp,input_data,result)
+        if case in RTL_CASES:
+            report["rtl"] = validate_rtl(case, tmp, input_data, result, versions)
             report["files"].append("RTL仿真.txt")
-        for name in ("firmware.bin","input.bin","result.bin"):
+        for name in RAW_FILES:
             report.setdefault("sha256",{})[name]=hashlib.sha256((tmp/name).read_bytes()).hexdigest()
         report.update(case=case, timestamp=datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-                      board_id="0x13722093", cpu="Cortex-A9 CPU0", bytes=len(result), restored=True, nonce=nonce)
-        (tmp/"验收.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+                      board_id=CHIP_ID, cpu=CPU, bytes=len(result), restored=True, nonce=nonce,
+                      provenance=finish_provenance(REPO, source, versions),
+                      exhibits={name: fingerprint(tmp / name) for name in report["files"]})
+        capture = tmp / "验收.json"
+        capture.write_text(json_text(report), encoding="utf-8")
+        report_file = fingerprint(capture)
         dest=RESULTS/case
         dest.mkdir(parents=True,exist_ok=True)
         for name in ["input.bin","result.bin","firmware.bin","board.log",*report["files"],"验收.json"]:
@@ -103,12 +138,23 @@ def run(case):
         raise
     else:
         shutil.rmtree(tmp)
+        return report_file
+
+def complete_suite(reports):
+    for case, expected in reports.items():
+        check_artifact(RESULTS / case / "验收.json", expected, f"{case}/验收.json")
+    suite = {"reports": reports, "gallery": fingerprint(RESULTS / GALLERY)}
+    with tempfile.TemporaryDirectory(dir=RESULTS) as stage:
+        marker = Path(stage) / "suite.json"
+        marker.write_text(json_text(suite), encoding="utf-8")
+        os.replace(marker, RESULTS / marker.name)
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("case",nargs="?",default="all",choices=["all",*CASES])
     case=parser.parse_args().case
-    for task in CASES if case=="all" else [case]:
-        run(task)
+    reports = {task: run(task) for task in (CASES if case == "all" else [case])}
     from report import render
     render()
+    if case == "all":
+        complete_suite(reports)

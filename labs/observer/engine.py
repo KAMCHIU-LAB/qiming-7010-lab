@@ -12,10 +12,15 @@ import secrets
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 from cases import CAT,SCENES,ROOT,vectors
+
+REPO=ROOT.parents[1]
+sys.path.insert(0,str(REPO))
+from tools.evidence import CHIP_ID,RAW_FILES,capture_tools,finish_provenance,git_source,tool_version
 
 spec=importlib.util.spec_from_file_location("board_loader", SCENES/"run.py")
 loader=importlib.util.module_from_spec(spec);spec.loader.exec_module(loader)
@@ -44,6 +49,7 @@ def note(key,inputs,traces):
 
 def execute(keys,callback=None,wait_permission=None,location=None):
     if len(keys)!=len(set(keys)) or not keys or any(k not in CAT for k in keys):raise ValueError("场景无效")
+    source=git_source(REPO);versions=capture_tools()
     ARCHIVE.mkdir(exist_ok=True)
     all_input=bytearray(); reference=[]
     for key in keys:
@@ -56,7 +62,7 @@ def execute(keys,callback=None,wait_permission=None,location=None):
     tmp=Path(tempfile.mkdtemp(prefix="qiming-observe-")); stamp=datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     live=[]; evidence={k:[] for k in keys}
     try:
-        loader.compile_job("kernels",tmp,ROOT)
+        loader.compile_job("kernels",tmp,ROOT,versions=versions)
         (tmp/"zeros.bin").write_bytes(bytes(65536));(tmp/"input.bin").write_bytes(all_input)
         nonce=1+secrets.randbelow(0x3ffffffe); report_dir=ARCHIVE/"runs"/f"{stamp.replace(':','-')}-{nonce}"
         cmd=[str(loader.JTAG),"-f",str(SCENES/"board.cfg")]
@@ -68,6 +74,7 @@ def execute(keys,callback=None,wait_permission=None,location=None):
         with (ARCHIVE/"board.lock").open("a") as lock:
             try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except BlockingIOError:raise RuntimeError("观察器已有一场实板实验在运行")
+            versions["openocd"]=tool_version("openocd",[str(loader.JTAG)])
             signal_scope=loader.finish_board_job() if threading.current_thread() is threading.main_thread() else contextlib.nullcontext()
             with signal_scope,(tmp/"board.log").open("w") as output,subprocess.Popen(cmd,cwd=tmp,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace",start_new_session=True) as proc:
                 for line in proc.stdout:
@@ -99,16 +106,18 @@ def execute(keys,callback=None,wait_permission=None,location=None):
             if len(live)!=len(reference) or list(struct.iter_unpack("<7i",(tmp/"result.bin").read_bytes()))!=live:
                 raise ValueError("最终 RAM 回读与实时记录不一致")
             if not re.search(rf"BOARD_RESULT bytes={len(live)*28} hz=0 nonce={nonce}\b",log):raise ValueError("运行编号不一致")
+            provenance=finish_provenance(REPO,source,versions)
             report_dir.mkdir(parents=True)
-            for f in ("board.log","result.bin","input.bin","firmware.bin"):shutil.copy2(tmp/f,report_dir/f)
+            captured_files=(*RAW_FILES,"board.log")
+            for f in captured_files:shutil.copy2(tmp/f,report_dir/f)
             summaries={}
             for key,events in evidence.items():
                 summary=note(key,[e["input"] for e in events],[e["values"] for e in events])
-                report=dict(**CAT[key],timestamp=stamp,nonce=nonce,chip="0x13722093",restored=True,count=len(events),summary=summary,
+                report=dict(**CAT[key],timestamp=stamp,nonce=nonce,chip=CHIP_ID,restored=True,count=len(events),summary=summary,
                             run=str(report_dir.relative_to(ARCHIVE)),events=events)
                 atomic(ARCHIVE/(key+".json"),jsonbytes(report));atomic(report_dir/(key+".json"),jsonbytes(report));summaries[key]=summary
             atomic(report_dir/"manifest.json",jsonbytes(dict(timestamp=stamp,nonce=nonce,count=len(live),cases=keys,restored=True,
-                sha256={f:hashlib.sha256((report_dir/f).read_bytes()).hexdigest() for f in ("firmware.bin","input.bin","result.bin","board.log")})))
+                provenance=provenance,sha256={f:hashlib.sha256((report_dir/f).read_bytes()).hexdigest() for f in captured_files})))
         shutil.rmtree(tmp)
         return summaries
     except BaseException:

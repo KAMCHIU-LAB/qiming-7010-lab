@@ -6,7 +6,7 @@ module reaction_timer #(
 ) (
     input wire clk, rst, key,
     output wire cue,
-    output reg [2:0] state,
+    (* FSM_ENCODING = "none" *) output reg [2:0] state, // Preserve the ILA state values.
     output reg [31:0] result_cycles
 );
     localparam WAITING=3'd0, TIMING=3'd1, HIT=3'd2, EARLY=3'd3, TIMEOUT=3'd4;
