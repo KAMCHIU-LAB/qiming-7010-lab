@@ -102,7 +102,7 @@ def serve(no_open):
         def obj(self,code,d):self.send(code,jsonbytes(d),"application/json; charset=utf-8")
         def do_GET(self):
             if self.headers.get("Host")!=self.server.addr:return self.obj(403,{})
-            if self.path=="/":return self.send(200,(ROOT/"window.html").read_text().replace("__TOKEN__",token).encode(),"text/html; charset=utf-8")
+            if self.path.partition("?")[0]=="/":return self.send(200,(ROOT/"window.html").read_text().replace("__TOKEN__",token).encode(),"text/html; charset=utf-8")
             if self.path=="/identity":return self.obj(200,{"project":"qiming-live-v1","root":str(ROOT)})
             if self.path=="/catalog":return self.obj(200,list(CAT.values()))
             if self.path=="/state":return self.obj(200,dbg.state())
