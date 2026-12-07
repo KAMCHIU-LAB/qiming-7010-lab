@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 710 188" role="img" aria-label="Simulated first hit, seven clocks after cue"><rect width="710" height="188" fill="#f3f7f6"/>
+<path stroke="#c6d8d5" d="M110.0 8V158"/><text x="110.0" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">-1</text>
+<path stroke="#c6d8d5" d="M173.33333333333331 8V158"/><text x="173.33333333333331" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">0</text>
+<path stroke="#c6d8d5" d="M236.66666666666666 8V158"/><text x="236.66666666666666" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">1</text>
+<path stroke="#c6d8d5" d="M300.0 8V158"/><text x="300.0" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">2</text>
+<path stroke="#c6d8d5" d="M363.3333333333333 8V158"/><text x="363.3333333333333" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">3</text>
+<path stroke="#c6d8d5" d="M426.6666666666667 8V158"/><text x="426.6666666666667" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">4</text>
+<path stroke="#c6d8d5" d="M490.0 8V158"/><text x="490.0" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">5</text>
+<path stroke="#c6d8d5" d="M553.3333333333333 8V158"/><text x="553.3333333333333" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">6</text>
+<path stroke="#c6d8d5" d="M616.6666666666666 8V158"/><text x="616.6666666666666" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">7</text>
+<path stroke="#c6d8d5" d="M680.0 8V158"/><text x="680.0" y="177" text-anchor="middle" font-family="sans-serif" font-size="11">8</text>
+<text x="8" y="23" font-family="monospace" font-size="13" fill="#143d49">clk</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 12 H141.66666666666666 V24 H173.33333333333331 V12 H205.0 V24 H236.66666666666666 V12 H268.33333333333337 V24 H300.0 V12 H331.66666666666663 V24 H363.3333333333333 V12 H395.0 V24 H426.6666666666667 V12 H458.33333333333337 V24 H490.0 V12 H521.6666666666667 V24 H553.3333333333333 V12 H585.0 V24 H616.6666666666666 V12 H648.3333333333334 V24 H680.0 V12 H680.0"/>
+<text x="8" y="47" font-family="monospace" font-size="13" fill="#143d49">cue</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 48 H173.33333333333331 V36 H616.6666666666666 V48 H680.0"/>
+<text x="8" y="71" font-family="monospace" font-size="13" fill="#143d49">key</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 72 H306.33333333333337 V60 H680.0"/>
+<text x="8" y="95" font-family="monospace" font-size="13" fill="#143d49">key_sync</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 96 H426.6666666666667 V84 H680.0"/>
+<text x="8" y="119" font-family="monospace" font-size="13" fill="#143d49">press_edge</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 120 H553.3333333333333 V108 H616.6666666666666 V120 H680.0"/>
+<text x="8" y="143" font-family="monospace" font-size="13" fill="#143d49">stable</text><path fill="none" stroke="#137968" stroke-width="2.1" d="M110.0 144 H616.6666666666666 V132 H680.0"/>
+<text x="8" y="177" font-family="sans-serif" font-size="11">Clock cycles</text></svg>

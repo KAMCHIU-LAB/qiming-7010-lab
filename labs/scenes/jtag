@@ -1,0 +1,11 @@
+#!/bin/sh
+# An installed distribution is also useful when OpenOCD is not on PATH.
+set -eu
+local_install="$HOME/Library/Application Support/启明星7010/xpack-openocd-0.12.0-7"
+if [ -z "${OPENOCD_ROOT:-}" ] && ! command -v openocd >/dev/null && [ -x "$local_install/bin/openocd" ]; then
+    OPENOCD_ROOT="$local_install"
+fi
+if [ -n "${OPENOCD_ROOT:-}" ]; then
+    exec "$OPENOCD_ROOT/bin/openocd" -s "$OPENOCD_ROOT/openocd/scripts" "$@"
+fi
+exec openocd "$@"

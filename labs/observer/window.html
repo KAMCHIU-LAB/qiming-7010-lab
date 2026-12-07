@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>启明星 · 实板观察器</title>
+<style>
+:root{color-scheme:light;--ink:#1b3835;--accent:#086956;--paper:#f4f6f1;--line:#ced8d0}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:24px clamp(14px,4vw,46px) 50px}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+h1{font-size:clamp(28px,4.4vw,50px);letter-spacing:-.04em;margin:0}h2{font-size:22px;margin:0}h3{font-size:16px;margin:0}p{margin:5px 0 12px}label{font-weight:600}select,button{font:inherit;color:var(--ink);padding:7px 11px;border:1px solid #aebfb6;border-radius:5px;background:white}select{max-width:100%}button{cursor:pointer}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:disabled{opacity:.44;cursor:default}
+.top,.buttons,footer,.sectionhead{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.top{margin:20px 0 8px}.buttons{margin:12px 0}.panel{border:1px solid var(--line);background:#fff;border-radius:8px;padding:clamp(12px,2.4vw,24px);margin:14px 0}.state{font-weight:650;color:var(--accent)}.muted,small{color:#49625a}.values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}.value{background:#f1f6f1;border-left:3px solid #69a48e;padding:9px;overflow-wrap:anywhere}.value span{display:block;font-size:14px}.value b{font:600 clamp(20px,3vw,32px) ui-monospace,monospace}.value small{display:block;font-family:ui-monospace,monospace}canvas{display:block;width:100%;height:155px;background:#fafcf8;margin-top:9px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #e4e9e3;padding:6px 9px;white-space:nowrap}thead{position:sticky;top:0;background:white}.scroll{overflow:auto;max-height:285px}.sectionhead{justify-content:space-between}#notice{color:#923d20;min-height:0}output{font-family:ui-monospace,monospace}a{color:var(--accent)}@media(max-width:630px){.values{grid-template-columns:repeat(2,1fr)}main{padding-top:16px}button{padding:6px 9px}}
+</style><main>
+<header><h1>启明星 · 实板观察器</h1><span>Cortex-A9 CPU0 · USB/JTAG</span></header>
+<div class="top"><label for="project">场景</label><select id="project"></select><button class="primary" id="start">上板单步</button><button id="all">全部连续运行</button></div>
+<p id="source" class="muted"></p><p id="hint"></p>
+<section class="panel"><div class="sectionhead"><h2 id="projectTitle"></h2><span class="state" id="badge"></span></div>
+<p id="msg"></p><div class="buttons"><button id="step">下一步</button><button id="go">连续</button><button id="pause">暂停</button><button id="regs">读 ARM 寄存器</button><button id="stop">结束本次</button></div>
+<p id="notice" role="status"></p><p id="regsOut"></p>
+<div class="values" id="values"></div>
+<div class="sectionhead"><label for="signal">趋势 · <select id="signal"></select></label><small id="axis"></small></div>
+<canvas id="plot" aria-label="所选中间值随检查点变化"></canvas>
+</section>
+<section class="panel"><div class="sectionhead"><h2>检查点记录</h2><button id="export">下载当前记录</button></div><div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></section>
+<details id="results"><summary>查看 23 项的验收结果</summary><div class="scroll"><table><thead><tr><th>场景</th><th>板上检查点</th><th>验证结论</th></tr></thead><tbody id="allResults"></tbody></table></div></details>
+<details id="rtl"><summary>打开神经元电路仿真 · 观察时钟沿</summary><p id="rtlText"></p><a href="/neuron.vcd" download="神经元首个字模.vcd">下载 VCD 波形</a><div class="scroll"><table><thead><tr><th>时钟步</th><th>权重</th><th>输入</th><th>累加器</th></tr></thead><tbody id="rtlRows"></tbody></table></div></details>
+<details><summary>这些数从哪里来</summary><p>每到一个代码检查点，ARM 把四个中间值写入片上 RAM，Mac 用 JTAG 读出。单步放行后代码才执行到下一点。暂停会改变真实时间间隔。读寄存器会短暂停核并恢复，PC 通常落在检查点等待循环。</p><p>完成后，程序再整块读回板上记录，同实时数据、Mac 参考计算逐项对照。页面会注明实板实时、上次记录或已结束。暂停超过 165 秒会释放板子。</p></details>
+</main><script>
+const $=id=>document.getElementById(id);let catalog={},history=null,model=null,activeKey="",shown=[],historyKey="",wasBusy=false,reqID=0,prevRender="",lastSelected="",modeWas="";
+const post=async(path,data)=>{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Session":"__TOKEN__"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||"请求失败");return j};
+const get=async path=>{const r=await fetch(path,{cache:"no-store"});if(!r.ok)throw Error("读取失败");return r.json()};
+function cells(row,tag,data){for(const v of data){const el=document.createElement(tag);el.textContent=v;row.appendChild(el)}}
+async function loadHistory(){const key=$("project").value,n=++reqID; const r=await get("/history/"+key);if(n!==reqID)return;history=r;historyKey=key;prevRender="";paint()}
+function plot(vals){const c=$("plot"),ctx=c.getContext("2d"),w=c.clientWidth||500,h=155,s=window.devicePixelRatio||1;c.width=w*s;c.height=h*s;ctx.scale(s,s);ctx.clearRect(0,0,w,h);if(!vals.length)return;
+const lo=Math.min(...vals),hi=Math.max(...vals),left=55,right=w-16,top=14,bottom=h-22;const y=v=>lo===hi?(top+bottom)/2:bottom-(v-lo)*(bottom-top)/(hi-lo);
+ctx.font="12px system-ui";ctx.fillStyle="#536c62";ctx.fillText(hi,3,top+5);if(lo!==hi)ctx.fillText(lo,3,bottom);ctx.fillText("1",left,bottom+17);ctx.fillText(vals.length,Math.max(left+10,right-20),bottom+17);
+ctx.strokeStyle="#dce7dd";ctx.strokeRect(left,top,Math.max(1,right-left),bottom-top);ctx.strokeStyle="#0d7a60";ctx.lineWidth=2;ctx.beginPath();
+vals.forEach((v,i)=>{const x=left+(right-left)*i/Math.max(vals.length-1,1);if(!i)ctx.moveTo(x,y(v));else ctx.lineTo(x,y(v))});ctx.stroke();ctx.fillStyle="#0d7a60";ctx.beginPath();ctx.arc(vals.length===1?left:right,y(vals[vals.length-1]),3,0,2*Math.PI);ctx.fill()}
+function paint(){if(!model)return;const sel=$("project").value, busy=model.busy;const ev=model.events,live=busy&&ev.length>0;
+activeKey=live?ev[ev.length-1].key:sel;const item=catalog[activeKey];if(!item)return;
+const ended=!busy&&model.keys.includes(sel)&&model.events.length&&modeWas==="stopped";
+shown=live?ev.filter(e=>e.key===activeKey):busy?[]:ended?model.events.filter(e=>e.key===sel):(historyKey===sel&&history?history.events:[]);
+$("source").textContent=item.source;$("hint").textContent=item.hint||"";$("projectTitle").textContent=item.name;
+$("badge").textContent=busy?(live?(model.mode==="step"?"实板 · 检查点单步":"实板 · 连续运行"):"正在装载"):ended?"本次已停止 · 部分记录":"上次实板记录";
+$("msg").textContent=busy?(live?"全局检查点 "+ev[ev.length-1].seq+" · 本场景第 "+shown.length+" 步":model.message):(ended?model.message:(historyKey===sel&&history?history.timestamp+"　"+history.summary:"尚无已保存记录"));
+$("project").disabled=busy;for(const id of ["start","all"])$(id).disabled=busy;
+$("step").disabled=$("regs").disabled=!(busy&&model.pending&&model.mode==="step");$("go").disabled=!busy||model.mode==="auto";$("pause").disabled=!busy||model.mode==="step";$("stop").disabled=!busy;
+$("regsOut").textContent=model.registers?"实读　"+Object.entries(model.registers).map(([k,v])=>k+" "+v).join("　"):"";
+if(activeKey!==lastSelected){$("signal").replaceChildren(...item.fields.map((f,i)=>new Option(f,i)));$("signal").value=3;lastSelected=activeKey;prevRender=""}
+const signature=[activeKey,shown.length,shown.length?shown[shown.length-1].values.join(): "",$("signal").value,$("badge").textContent].join("|");
+if(signature===prevRender)return;prevRender=signature;
+const latest=shown.length?shown[shown.length-1].values:[];$("values").replaceChildren();
+item.fields.forEach((name,i)=>{const div=document.createElement("div");div.className="value";for(const [tag,text]of [["span",name],["b",latest[i]??"—"],["small",latest[i]===undefined?"":"0x"+(latest[i]>>>0).toString(16).toUpperCase().padStart(8,"0")]]){const e=document.createElement(tag);e.textContent=text;div.appendChild(e)}$("values").appendChild(div)});
+$("thead").replaceChildren();const tr=document.createElement("tr");cells(tr,"th",["步",(item.inputs||[]).join(" · "),...item.fields]);$("thead").appendChild(tr);
+$("tbody").replaceChildren();for(const e of [...shown].reverse()){const row=document.createElement("tr");cells(row,"td",[e.step,e.input.join(" · "),...e.values]);$("tbody").appendChild(row)}
+$("axis").textContent="横轴：检查点　纵轴："+item.fields[+$("signal").value];plot(shown.map(e=>e.values[+$("signal").value]))}
+async function poll(){try{model=await get("/state");if(wasBusy&&!model.busy){modeWas=model.message.startsWith("验收完成")?"ok":"stopped";if(modeWas==="stopped")$("notice").textContent=model.message;await loadHistory()}wasBusy=model.busy;paint()}catch(e){$("notice").textContent="观察器连接中断。重新打开启动文件可恢复连接。"}setTimeout(poll,230)}
+async function action(fn){try{$("notice").textContent="";await fn();model=await get("/state");paint()}catch(e){$("notice").textContent=e.message}}
+$("start").onclick=()=>action(async()=>{modeWas="";await post("/start",{key:$("project").value,auto:false})});$("all").onclick=()=>action(async()=>{modeWas="";await post("/start",{key:"all",auto:true})});
+for(const k of ["step","go","pause","stop","regs"])$(k).onclick=()=>action(()=>post("/control",{action:k}));
+$("project").onchange=()=>{modeWas="";$("notice").textContent="";loadHistory()};$("signal").onchange=()=>{prevRender="";paint()};window.onresize=()=>{prevRender="";paint()};
+$("export").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({project:activeKey,fields:catalog[activeKey].fields,events:shown},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=activeKey+"-检查点.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+(async()=>{const list=await get("/catalog");catalog=Object.fromEntries(list.map(v=>[v.key,v]));$("project").replaceChildren(...list.map(v=>new Option(v.name,v.key)));const param=new URLSearchParams(location.search).get("case");$("project").value=catalog[param]?param:"rhythm";await loadHistory();poll()})();
+$("results").ontoggle=async()=>{if(!$("results").open)return;const reports=await get("/summaries");$("allResults").replaceChildren();for(const r of reports.filter(Boolean)){const row=document.createElement("tr");cells(row,"td",[r.name,r.count,r.summary]);$("allResults").appendChild(row)}};
+$("rtl").ontoggle=async()=>{if(!$("rtl").open)return;let r;try{r=await get("/rtl.json");if(!r.samples)throw Error()}catch{$("rtlText").textContent="先运行 neural 场景，再运行 labs/observer/neural_rtl/check.py 生成仿真记录。";return};$("rtlText").textContent="Mac 上的 Verilog 仿真 · "+r.samples+" 个字模 · "+r.clock_edges+" 个时钟沿。下表是第一个字模、第一个神经元的 16 次累加。";$("rtlRows").replaceChildren();for(const v of r.first_neuron){const tr=document.createElement("tr");cells(tr,"td",[v.cycle,v.weight,v.activation,v.acc]);$("rtlRows").appendChild(tr)}};
+</script></html>

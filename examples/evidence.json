@@ -1,0 +1,67 @@
+{
+  "timestamp": "2026-12-07T23:45:55+08:00",
+  "chip_id": "0x13722093",
+  "processor": "Cortex-A9 CPU0",
+  "checks": 440,
+  "restored": true,
+  "ram_readback_sha256": "6e7957a77ebe23bbddc0fa42d2f6567ad6da78cbd06470e1a349500ee057d54a",
+  "scenes": {
+    "vision": {
+      "timestamp": "2026-12-07T23:46:36+08:00",
+      "summary": "128 × 99，全部 12672 个像素与独立参考一致",
+      "bytes": 12672,
+      "restored": true,
+      "sha256": {
+        "firmware.bin": "1b3f4dca359c1e1723bb56f3f19752a3df265e0e4ebca7a0fc71cf754ff892ae",
+        "input.bin": "b603c2fcec946369255941ef81f3f6e3a33c39e08057ab97a878f562a1238712",
+        "result.bin": "f51cb774157e011a074385fb9505e7c6141ec9ab0fbf3cdcb999797778e89529"
+      }
+    },
+    "scope": {
+      "timestamp": "2026-12-07T23:47:01+08:00",
+      "summary": "实采 1536 点，共 8.37 秒；两路按键跳变 0 / 0 次，计时参考跳变 72 次",
+      "bytes": 6144,
+      "restored": true,
+      "sha256": {
+        "firmware.bin": "2a147f15e93c635356e46557bff8ce09ea2a6e9d4c7a569fc70821b273f85a5a",
+        "input.bin": "09b329962b45b685dd8334b2d44b6c0b70cb9f0a14d58c50c5feff0f956c93fe",
+        "result.bin": "7ff445b5958867b19af1e3f38a536c77d35d6932041e97e3a18b47628b56b715"
+      }
+    },
+    "audio": {
+      "timestamp": "2026-12-07T23:47:19+08:00",
+      "summary": "23520 个采样逐一匹配，2.94 秒，12 个音符通过音高检查",
+      "bytes": 23520,
+      "restored": true,
+      "sha256": {
+        "firmware.bin": "a5f4683902a4306a3cca1c9abb304d03edc7cfc9b282df964704b50d3c12db96",
+        "input.bin": "8f2fe0e952cb2905f35822a5763aa4fabf33f0909459a40c08aeb824f14b69b9",
+        "result.bin": "4f2118aa4c0547d5f7a1708fb3cf6eb9e49f7a953bc6bca0b6328377b3eda247"
+      }
+    },
+    "pong": {
+      "timestamp": "2026-12-07T23:47:36+08:00",
+      "summary": "420 帧逐帧一致，碰壁 13 次、击球 5 次、得分 1 次，终场 1∶0",
+      "rtl": "PASS 420 frame hashes, 1209600 simulated pixels",
+      "bytes": 2940,
+      "restored": true,
+      "sha256": {
+        "firmware.bin": "e0d724e46aa367e840b73629724e5873b0d1b752d056b173571364909dad0098",
+        "input.bin": "4a4a25e7409c91f8f5ea7419a44e0c5cdbfb48365ae64a3da99eabcdd1a63b9f",
+        "result.bin": "65deb9b4948fb7569fdc917d7c039fb580c7a1723105479abb2a49efa2ce92e2"
+      }
+    },
+    "link": {
+      "timestamp": "2026-12-07T23:47:52+08:00",
+      "summary": "8 个通信案例全部符合预期，接收 2 帧、拒绝 6 帧",
+      "rtl": "PASS 97 clock edges, reset/valid/hold checked",
+      "bytes": 32,
+      "restored": true,
+      "sha256": {
+        "firmware.bin": "8e582643327f509a6187c57aef505acf81817e97811de379eafd5038a361e31e",
+        "input.bin": "bda91d19e60b899cdff571f4fef027ba75746c2398ceb15d2c2be192dfdbe78a",
+        "result.bin": "8083cde9f0e5a006ab6e1b234fc91a964bb7fc840f8ff17c841664c1a46e4b0f"
+      }
+    }
+  }
+}

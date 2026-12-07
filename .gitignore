@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+build/
+验收记录/
+验收结果/
+真人成绩.txt
+reaction.bin
+.Xil/
+vivado*.jou
+vivado*.log

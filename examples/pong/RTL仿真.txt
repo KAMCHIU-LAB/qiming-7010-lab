@@ -1,0 +1,1 @@
+PASS 420 frame hashes, 1209600 simulated pixels

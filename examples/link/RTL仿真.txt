@@ -1,0 +1,1 @@
+PASS 97 clock edges, reset/valid/hold checked
