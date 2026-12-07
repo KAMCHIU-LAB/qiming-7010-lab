@@ -1,1 +1,4 @@
 *.csv text eol=lf
+# Published exhibit hashes cover the exact captured bytes on every checkout.
+examples/** -text !eol
+examples/**/*.csv whitespace=cr-at-eol

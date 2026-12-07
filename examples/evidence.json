@@ -1,13 +1,25 @@
 {
-  "timestamp": "2026-12-07T23:45:55+08:00",
+  "schema_version": 2,
+  "timestamp": "2026-12-08T00:42:39+08:00",
   "chip_id": "0x13722093",
   "processor": "Cortex-A9 CPU0",
   "checks": 440,
   "restored": true,
   "ram_readback_sha256": "6e7957a77ebe23bbddc0fa42d2f6567ad6da78cbd06470e1a349500ee057d54a",
+  "provenance": {
+    "git": {
+      "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+      "dirty": false
+    },
+    "tools": {
+      "python": "3.9.6",
+      "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+      "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)"
+    }
+  },
   "scenes": {
     "vision": {
-      "timestamp": "2026-12-07T23:46:36+08:00",
+      "timestamp": "2026-12-08T00:43:29+08:00",
       "summary": "128 × 99，全部 12672 个像素与独立参考一致",
       "bytes": 12672,
       "restored": true,
@@ -15,21 +27,43 @@
         "firmware.bin": "1b3f4dca359c1e1723bb56f3f19752a3df265e0e4ebca7a0fc71cf754ff892ae",
         "input.bin": "b603c2fcec946369255941ef81f3f6e3a33c39e08057ab97a878f562a1238712",
         "result.bin": "f51cb774157e011a074385fb9505e7c6141ec9ab0fbf3cdcb999797778e89529"
+      },
+      "provenance": {
+        "git": {
+          "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+          "dirty": false
+        },
+        "tools": {
+          "python": "3.9.6",
+          "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+          "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)"
+        }
       }
     },
     "scope": {
-      "timestamp": "2026-12-07T23:47:01+08:00",
-      "summary": "实采 1536 点，共 8.37 秒；两路按键跳变 0 / 0 次，计时参考跳变 72 次",
+      "timestamp": "2026-12-08T00:43:56+08:00",
+      "summary": "实采 1536 点，共 8.35 秒；两路按键跳变 0 / 0 次，计时参考跳变 72 次",
       "bytes": 6144,
       "restored": true,
       "sha256": {
         "firmware.bin": "2a147f15e93c635356e46557bff8ce09ea2a6e9d4c7a569fc70821b273f85a5a",
         "input.bin": "09b329962b45b685dd8334b2d44b6c0b70cb9f0a14d58c50c5feff0f956c93fe",
-        "result.bin": "7ff445b5958867b19af1e3f38a536c77d35d6932041e97e3a18b47628b56b715"
+        "result.bin": "474960067ea45cb4dfbc93a1d02442c8bf9f988de46db9d1413b68b5b29bfbce"
+      },
+      "provenance": {
+        "git": {
+          "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+          "dirty": false
+        },
+        "tools": {
+          "python": "3.9.6",
+          "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+          "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)"
+        }
       }
     },
     "audio": {
-      "timestamp": "2026-12-07T23:47:19+08:00",
+      "timestamp": "2026-12-08T00:44:14+08:00",
       "summary": "23520 个采样逐一匹配，2.94 秒，12 个音符通过音高检查",
       "bytes": 23520,
       "restored": true,
@@ -37,31 +71,110 @@
         "firmware.bin": "a5f4683902a4306a3cca1c9abb304d03edc7cfc9b282df964704b50d3c12db96",
         "input.bin": "8f2fe0e952cb2905f35822a5763aa4fabf33f0909459a40c08aeb824f14b69b9",
         "result.bin": "4f2118aa4c0547d5f7a1708fb3cf6eb9e49f7a953bc6bca0b6328377b3eda247"
+      },
+      "provenance": {
+        "git": {
+          "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+          "dirty": false
+        },
+        "tools": {
+          "python": "3.9.6",
+          "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+          "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)"
+        }
       }
     },
     "pong": {
-      "timestamp": "2026-12-07T23:47:36+08:00",
+      "timestamp": "2026-12-08T00:44:32+08:00",
       "summary": "420 帧逐帧一致，碰壁 13 次、击球 5 次、得分 1 次，终场 1∶0",
-      "rtl": "PASS 420 frame hashes, 1209600 simulated pixels",
       "bytes": 2940,
       "restored": true,
       "sha256": {
         "firmware.bin": "e0d724e46aa367e840b73629724e5873b0d1b752d056b173571364909dad0098",
         "input.bin": "4a4a25e7409c91f8f5ea7419a44e0c5cdbfb48365ae64a3da99eabcdd1a63b9f",
         "result.bin": "65deb9b4948fb7569fdc917d7c039fb580c7a1723105479abb2a49efa2ce92e2"
-      }
+      },
+      "provenance": {
+        "git": {
+          "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+          "dirty": false
+        },
+        "tools": {
+          "python": "3.9.6",
+          "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+          "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)",
+          "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+          "vvp": "Icarus Verilog runtime version 13.0 (stable) (v13_0)"
+        }
+      },
+      "rtl": "PASS 420 frame hashes, 1209600 simulated pixels"
     },
     "link": {
-      "timestamp": "2026-12-07T23:47:52+08:00",
+      "timestamp": "2026-12-08T00:44:47+08:00",
       "summary": "8 个通信案例全部符合预期，接收 2 帧、拒绝 6 帧",
-      "rtl": "PASS 97 clock edges, reset/valid/hold checked",
       "bytes": 32,
       "restored": true,
       "sha256": {
         "firmware.bin": "8e582643327f509a6187c57aef505acf81817e97811de379eafd5038a361e31e",
         "input.bin": "bda91d19e60b899cdff571f4fef027ba75746c2398ceb15d2c2be192dfdbe78a",
         "result.bin": "8083cde9f0e5a006ab6e1b234fc91a964bb7fc840f8ff17c841664c1a46e4b0f"
-      }
+      },
+      "provenance": {
+        "git": {
+          "commit": "ebca31fc6ad4ea91ad79fb6a78be6daf309944c2",
+          "dirty": false
+        },
+        "tools": {
+          "python": "3.9.6",
+          "clang": "Apple clang version 14.0.3 (clang-1403.0.22.14.1)",
+          "openocd": "xPack Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty (2025-10-04-22:45)",
+          "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+          "vvp": "Icarus Verilog runtime version 13.0 (stable) (v13_0)"
+        }
+      },
+      "rtl": "PASS 97 clock edges, reset/valid/hold checked"
+    }
+  },
+  "artifacts": {
+    "audio/双音色旋律.wav": {
+      "sha256": "ef0774ef5fb1fd407e6e051f344976ffbcd3fcaae3c918cc89a30ad28aab527a",
+      "bytes": 23564
+    },
+    "checkpoints.json": {
+      "sha256": "2be11ae89c3ba489dfd8b93a9f0728e9634acd9136b4943ffaf09a9f0bbc9b44",
+      "bytes": 69521
+    },
+    "index.html": {
+      "sha256": "9b1a12b307f831d034971c99aaa48d3d761da62c49ce5733df1ff40115760446",
+      "bytes": 5535
+    },
+    "link/RTL仿真.txt": {
+      "sha256": "b6833ba8dccdfa0413b9de17f81046e2636fb0a651ef74342433493eebc9f6e0",
+      "bytes": 46
+    },
+    "link/通信校验.csv": {
+      "sha256": "e5903b92f2d4dbaa2e4de9af6056b6a9278cc25ec7f03eaf89236abd0e1803ea",
+      "bytes": 558
+    },
+    "pong/RTL仿真.txt": {
+      "sha256": "be832da169553e2d28d4fb0c668de390884dd4f1ac851699a3664889a247be43",
+      "bytes": 48
+    },
+    "pong/球场回放.html": {
+      "sha256": "a325948f3fb2fb82e2adea76f1a74e915c960bec34ce25c3554bd9201634f831",
+      "bytes": 10061
+    },
+    "scope/按键波形.svg": {
+      "sha256": "360b3db6b04390e6725625030fea808d505ae16cf580df02c7f82f2000c25ea8",
+      "bytes": 2474
+    },
+    "scope/采样.csv": {
+      "sha256": "0c67cf6181232de16152b191977eb837c39444186369b52c27bef5a17cabe8d9",
+      "bytes": 24230
+    },
+    "vision/轮廓对照.png": {
+      "sha256": "a05c9853391a5c2e4c7a90d63b8c0562c7eff248a028851870c2206bfd42e394",
+      "bytes": 15331
     }
   }
 }
