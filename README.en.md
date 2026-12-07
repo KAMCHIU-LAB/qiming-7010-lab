@@ -21,7 +21,7 @@ flowchart TD
 
 ## Start without hardware
 
-Clone with an account that has access. Run commands from the repository root. On Linux, open the gallery in your browser.
+Anyone can clone this repository to verify the archive, open the gallery or run the RTL simulation on their own computer. To run a hardware lab, connect a compatible Qiming 7010 over USB/JTAG to the computer running the observer. The observer listens on the loopback address. After cloning, the commands below work offline. On Linux, open the gallery in your browser.
 
 ```sh
 git clone https://github.com/KAMCHIU-LAB/qiming-7010-lab.git
